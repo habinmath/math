@@ -1,0 +1,598 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  BookOpen, 
+  CheckCircle, 
+  Lightbulb, 
+  PenTool, 
+  BarChart2, 
+  PieChart, 
+  TrendingUp, 
+  Users, 
+  ChevronRight, 
+  Save, 
+  RefreshCw,
+  Award
+} from 'lucide-react';
+
+// --- Types & Interfaces ---
+interface QuizQuestion {
+  id: number;
+  question: string;
+  options: string[];
+  correctAnswer: number;
+  explanation: string;
+}
+
+interface ProjectPlan {
+  topic: string;
+  reason: string;
+  population: string;
+  method: string;
+  prediction: string;
+}
+
+// --- Component: Main App ---
+export default function StatisticsProjectApp() {
+  const [activeTab, setActiveTab] = useState<'review' | 'quiz' | 'example' | 'plan'>('review');
+  const [projectPlan, setProjectPlan] = useState<ProjectPlan>({
+    topic: '',
+    reason: '',
+    population: '',
+    method: '설문조사',
+    prediction: ''
+  });
+  const [quizScore, setQuizScore] = useState<number | null>(null);
+
+  const tabs = [
+    { id: 'review', label: '1. 개념 복습', icon: BookOpen },
+    { id: 'quiz', label: '2. 실력 점검', icon: CheckCircle },
+    { id: 'example', label: '3. 프로젝트 예시', icon: Lightbulb },
+    { id: 'plan', label: '4. 계획하기', icon: PenTool },
+  ] as const;
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans selection:bg-indigo-100">
+      {/* Header */}
+      <header className="bg-indigo-600 text-white shadow-lg sticky top-0 z-10">
+        <div className="max-w-4xl mx-auto px-4 py-4 flex flex-col md:flex-row items-center justify-between">
+          <div className="flex items-center gap-2 mb-2 md:mb-0">
+            <BarChart2 className="w-8 h-8 text-indigo-200" />
+            <h1 className="text-2xl font-bold">중1 통계 프로젝트 연구소</h1>
+          </div>
+          <p className="text-indigo-200 text-sm">데이터로 세상을 읽는 힘을 길러요!</p>
+        </div>
+      </header>
+
+      {/* Main Navigation */}
+      <nav className="bg-white shadow-sm border-b border-slate-200">
+        <div className="max-w-4xl mx-auto flex overflow-x-auto">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-2 px-6 py-4 font-medium transition-colors whitespace-nowrap
+                ${activeTab === tab.id 
+                  ? 'text-indigo-600 border-b-2 border-indigo-600 bg-indigo-50' 
+                  : 'text-slate-500 hover:text-indigo-500 hover:bg-slate-50'
+                }`}
+            >
+              <tab.icon className="w-5 h-5" />
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {/* Content Area */}
+      <main className="max-w-4xl mx-auto p-6 min-h-[600px]">
+        {activeTab === 'review' && <ReviewSection />}
+        {activeTab === 'quiz' && <QuizSection score={quizScore} setScore={setQuizScore} />}
+        {activeTab === 'example' && <ExampleSection />}
+        {activeTab === 'plan' && <PlanningSection plan={projectPlan} setPlan={setProjectPlan} />}
+      </main>
+
+      {/* Footer */}
+      <footer className="bg-slate-800 text-slate-400 py-8 text-center mt-12">
+        <p>© 2024 중학교 1학년 수학 - 통계 단원 프로젝트 도우미</p>
+      </footer>
+    </div>
+  );
+}
+
+// --- Section 1: Review ---
+function ReviewSection() {
+  const concepts = [
+    {
+      title: '대푯값 (Representative Value)',
+      icon: Users,
+      desc: '자료 전체의 특징을 하나의 수로 나타낸 값입니다.',
+      details: [
+        '평균: 자료의 값을 모두 더해 자료의 개수로 나눈 값',
+        '중앙값: 자료를 크기 순서로 나열할 때 한가운데 있는 값',
+        '최빈값: 자료 중 가장 많이 나타난 값'
+      ],
+      color: 'bg-blue-100 text-blue-700'
+    },
+    {
+      title: '도수분포표 & 히스토그램',
+      icon: BarChart2,
+      desc: '자료를 구간(계급)으로 나누어 표와 그래프로 정리한 것입니다.',
+      details: [
+        '계급: 자료를 나눈 구간',
+        '도수: 각 계급에 속하는 자료의 수',
+        '히스토그램: 도수분포표를 직사각형 막대로 나타낸 그래프 (가로축: 계급, 세로축: 도수)'
+      ],
+      color: 'bg-green-100 text-green-700'
+    },
+    {
+      title: '도수분포다각형',
+      icon: TrendingUp,
+      desc: '히스토그램의 각 직사각형 윗변의 중점을 선분으로 연결한 그래프입니다.',
+      details: [
+        '자료의 분포 상태를 연속적으로 알아보기에 좋습니다.',
+        '양 끝에 도수가 0인 계급이 하나씩 더 있다고 가정하고 그립니다.'
+      ],
+      color: 'bg-orange-100 text-orange-700'
+    },
+    {
+      title: '상대도수',
+      icon: PieChart,
+      desc: '전체 도수에 대한 각 계급의 도수의 비율입니다.',
+      details: [
+        '상대도수 = (그 계급의 도수) / (도수의 총합)',
+        '상대도수의 총합은 항상 1입니다.',
+        '도수의 총합이 다른 두 집단의 분포를 비교할 때 편리합니다.'
+      ],
+      color: 'bg-purple-100 text-purple-700'
+    }
+  ];
+
+  return (
+    <div className="space-y-8 animate-fade-in">
+      <div className="text-center mb-8">
+        <h2 className="text-3xl font-bold text-slate-800 mb-2">핵심 개념 쏙쏙!</h2>
+        <p className="text-slate-600">통계 프로젝트를 시작하기 전, 배웠던 내용을 복습해봐요.</p>
+      </div>
+      
+      <div className="grid md:grid-cols-2 gap-6">
+        {concepts.map((concept, idx) => (
+          <div key={idx} className="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition-shadow border border-slate-100">
+            <div className={`w-12 h-12 ${concept.color} rounded-lg flex items-center justify-center mb-4`}>
+              <concept.icon className="w-6 h-6" />
+            </div>
+            <h3 className="text-xl font-bold mb-2">{concept.title}</h3>
+            <p className="text-slate-600 mb-4 font-medium">{concept.desc}</p>
+            <ul className="space-y-2">
+              {concept.details.map((detail, i) => (
+                <li key={i} className="flex items-start text-sm text-slate-500 bg-slate-50 p-2 rounded">
+                  <span className="mr-2 text-indigo-500">•</span>
+                  {detail}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// --- Section 2: Quiz ---
+function QuizSection({ score, setScore }: { score: number | null, setScore: (s: number | null) => void }) {
+  const [currentQ, setCurrentQ] = useState(0);
+  const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
+  const [showResult, setShowResult] = useState(false);
+
+  const questions: QuizQuestion[] = [
+    {
+      id: 1,
+      question: "다음 자료의 평균은 얼마일까요? [ 2, 4, 6, 8, 10 ]",
+      options: ["4", "5", "6", "7"],
+      correctAnswer: 2, // index 2 -> value 6
+      explanation: "(2+4+6+8+10) ÷ 5 = 30 ÷ 5 = 6 입니다."
+    },
+    {
+      id: 2,
+      question: "히스토그램에서 직사각형의 가로와 세로는 각각 무엇을 의미하나요?",
+      options: [
+        "가로: 도수, 세로: 계급",
+        "가로: 계급의 크기, 세로: 도수",
+        "가로: 계급의 크기, 세로: 상대도수",
+        "가로: 도수, 세로: 상대도수"
+      ],
+      correctAnswer: 1,
+      explanation: "히스토그램에서 가로축은 계급(구간), 세로축은 그 구간에 속한 도수(개수)를 나타냅니다."
+    },
+    {
+      id: 3,
+      question: "상대도수의 총합은 항상 얼마인가요?",
+      options: ["0.1", "1", "10", "100"],
+      correctAnswer: 1,
+      explanation: "각 계급의 상대도수를 모두 합하면 항상 1이 됩니다."
+    },
+    {
+      id: 4,
+      question: "도수의 총합이 다른 두 집단의 분포를 비교할 때 가장 적절한 그래프는?",
+      options: [
+        "도수분포다각형",
+        "상대도수분포다각형",
+        "막대그래프",
+        "원그래프"
+      ],
+      correctAnswer: 1,
+      explanation: "전체 인원수가 다를 때는 단순 도수보다 '비율'을 나타내는 상대도수 그래프를 사용해야 공정하게 비교할 수 있습니다."
+    }
+  ];
+
+  const handleAnswer = (idx: number) => {
+    setSelectedAnswer(idx);
+    setShowResult(true);
+  };
+
+  const nextQuestion = () => {
+    if (selectedAnswer === questions[currentQ].correctAnswer) {
+      setScore((score || 0) + 1);
+    }
+    
+    if (currentQ < questions.length - 1) {
+      setCurrentQ(currentQ + 1);
+      setSelectedAnswer(null);
+      setShowResult(false);
+    } else {
+      // Finish logic handled in render
+      setCurrentQ(currentQ + 1);
+    }
+  };
+
+  const resetQuiz = () => {
+    setCurrentQ(0);
+    setScore(0);
+    setSelectedAnswer(null);
+    setShowResult(false);
+  };
+
+  if (currentQ >= questions.length) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 text-center animate-fade-in">
+        <div className="mb-6 bg-yellow-100 p-6 rounded-full">
+          <Award className="w-16 h-16 text-yellow-600" />
+        </div>
+        <h2 className="text-3xl font-bold mb-4">퀴즈 완료!</h2>
+        <p className="text-xl mb-8">
+          당신의 점수는 <span className="text-indigo-600 font-bold text-2xl">{score || 0}</span> / {questions.length} 입니다.
+        </p>
+        <button 
+          onClick={resetQuiz}
+          className="flex items-center gap-2 bg-indigo-600 text-white px-6 py-3 rounded-lg hover:bg-indigo-700 transition"
+        >
+          <RefreshCw className="w-5 h-5" /> 다시 풀기
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-2xl mx-auto py-8 animate-fade-in">
+      <div className="flex justify-between items-center mb-6">
+        <span className="text-sm font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
+          문제 {currentQ + 1} / {questions.length}
+        </span>
+        <span className="text-sm text-slate-500">현재 점수: {score || 0}점</span>
+      </div>
+
+      <div className="bg-white p-8 rounded-xl shadow-lg border border-slate-100">
+        <h3 className="text-xl font-bold mb-6">{questions[currentQ].question}</h3>
+        
+        <div className="space-y-3">
+          {questions[currentQ].options.map((option, idx) => (
+            <button
+              key={idx}
+              onClick={() => !showResult && handleAnswer(idx)}
+              disabled={showResult}
+              className={`w-full text-left p-4 rounded-lg border transition-all
+                ${showResult 
+                  ? idx === questions[currentQ].correctAnswer 
+                    ? 'bg-green-100 border-green-500 text-green-800' 
+                    : idx === selectedAnswer 
+                      ? 'bg-red-100 border-red-500 text-red-800' 
+                      : 'bg-slate-50 border-slate-200 opacity-50'
+                  : 'bg-white border-slate-200 hover:border-indigo-500 hover:bg-indigo-50'
+                }`}
+            >
+              <div className="flex justify-between items-center">
+                <span>{option}</span>
+                {showResult && idx === questions[currentQ].correctAnswer && <CheckCircle className="w-5 h-5 text-green-600" />}
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {showResult && (
+          <div className="mt-6 p-4 bg-slate-50 rounded-lg border border-slate-200 animate-slide-up">
+            <p className="font-bold mb-1 text-slate-800">
+              {selectedAnswer === questions[currentQ].correctAnswer ? "정답입니다! 🎉" : "아쉽네요. 다시 생각해볼까요? 🤔"}
+            </p>
+            <p className="text-slate-600 text-sm">{questions[currentQ].explanation}</p>
+            <button 
+              onClick={nextQuestion}
+              className="mt-4 w-full bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700 transition font-medium"
+            >
+              다음 문제
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// --- Section 3: Example ---
+function ExampleSection() {
+  const [step, setStep] = useState(1);
+
+  const steps = [
+    {
+      title: "1단계: 주제 선정",
+      content: (
+        <div className="space-y-4">
+          <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+            <h4 className="font-bold text-yellow-800 mb-2">💡 주제: 우리 반 학생들의 하루 수면 시간은?</h4>
+            <p className="text-sm text-yellow-700">이유: 요즘 친구들이 수업 시간에 자주 조는 것 같아서, 실제로 얼마나 자는지 궁금해졌습니다.</p>
+          </div>
+          <p className="text-slate-600">
+            좋은 주제는 나의 호기심에서 출발합니다. 
+            '가장 좋아하는 급식 메뉴', '일주일 동안의 스마트폰 사용 시간' 등 구체적인 것이 좋습니다.
+          </p>
+        </div>
+      )
+    },
+    {
+      title: "2단계: 자료 수집",
+      content: (
+        <div className="space-y-4">
+          <p>우리 반 친구 20명에게 어제 몇 시간을 잤는지 물어보았습니다.</p>
+          <div className="bg-slate-800 p-4 rounded-lg text-white font-mono text-sm tracking-wider">
+            7, 6, 8, 5, 7, 9, 6, 7, 8, 5 <br/>
+            6, 7, 10, 6, 7, 8, 6, 9, 7, 6
+          </div>
+          <p className="text-sm text-slate-500">
+            * 팁: 설문조사, 인터넷 검색, 직접 측정 등 다양한 방법으로 자료를 모을 수 있습니다.
+          </p>
+        </div>
+      )
+    },
+    {
+      title: "3단계: 표와 그래프로 정리",
+      content: (
+        <div className="space-y-6">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left text-slate-500 border border-slate-200">
+              <thead className="text-xs text-slate-700 uppercase bg-slate-100">
+                <tr>
+                  <th className="px-4 py-2">수면 시간(시간)</th>
+                  <th className="px-4 py-2">도수(명)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="bg-white border-b"><td className="px-4 py-2">5 이상 ~ 6 미만</td><td className="px-4 py-2">2</td></tr>
+                <tr className="bg-white border-b"><td className="px-4 py-2">6 이상 ~ 7 미만</td><td className="px-4 py-2">6</td></tr>
+                <tr className="bg-white border-b"><td className="px-4 py-2">7 이상 ~ 8 미만</td><td className="px-4 py-2">7</td></tr>
+                <tr className="bg-white border-b"><td className="px-4 py-2">8 이상 ~ 9 미만</td><td className="px-4 py-2">3</td></tr>
+                <tr className="bg-white border-b"><td className="px-4 py-2">9 이상 ~ 10 미만</td><td className="px-4 py-2">1</td></tr>
+                <tr className="bg-white border-b"><td className="px-4 py-2">10 이상 ~ 11 미만</td><td className="px-4 py-2">1</td></tr>
+                <tr className="bg-indigo-50 font-bold"><td className="px-4 py-2">합계</td><td className="px-4 py-2">20</td></tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <div className="h-48 flex items-end justify-between gap-1 border-b-2 border-l-2 border-slate-300 p-2">
+            {[2, 6, 7, 3, 1, 1].map((h, i) => (
+              <div key={i} className="w-full bg-indigo-400 rounded-t flex flex-col justify-end items-center relative group" style={{ height: `${h * 10}%` }}>
+                 <span className="mb-1 text-white text-xs font-bold">{h}</span>
+                 <div className="absolute -bottom-8 text-xs text-slate-500 w-full text-center">{5+i}~{6+i}h</div>
+              </div>
+            ))}
+          </div>
+          <p className="text-center text-xs text-slate-500 mt-6">▲ 수면 시간 히스토그램</p>
+        </div>
+      )
+    },
+    {
+      title: "4단계: 해석 및 결론",
+      content: (
+        <div className="space-y-4">
+          <ul className="list-disc list-inside space-y-2 text-slate-700">
+            <li><strong>최빈값:</strong> 7시간 대에 가장 많은 학생(7명)이 속해 있습니다.</li>
+            <li><strong>분포:</strong> 6~8시간 자는 학생이 전체의 65%를 차지합니다.</li>
+            <li><strong>결론:</strong> 우리 반 학생들은 대체로 6~8시간을 자지만, 5시간 미만으로 자는 학생들에 대한 건강 관리가 필요해 보입니다.</li>
+          </ul>
+          <div className="bg-indigo-50 p-4 rounded text-indigo-800 text-sm mt-4">
+            이처럼 통계를 이용하면 단순히 숫자를 나열하는 것보다 집단의 특성을 훨씬 명확하게 파악할 수 있습니다!
+          </div>
+        </div>
+      )
+    }
+  ];
+
+  return (
+    <div className="animate-fade-in">
+      <div className="flex flex-col md:flex-row gap-8">
+        {/* Step Indicator */}
+        <div className="md:w-1/3 space-y-2">
+          {steps.map((s, idx) => (
+            <button
+              key={idx}
+              onClick={() => setStep(idx + 1)}
+              className={`w-full text-left p-4 rounded-xl transition-all flex items-center justify-between
+                ${step === idx + 1 
+                  ? 'bg-indigo-600 text-white shadow-md' 
+                  : 'bg-white text-slate-500 hover:bg-slate-50 border border-slate-100'}`}
+            >
+              <span className="font-bold">{s.title}</span>
+              {step === idx + 1 && <ChevronRight className="w-5 h-5" />}
+            </button>
+          ))}
+        </div>
+
+        {/* Content Display */}
+        <div className="md:w-2/3 bg-white p-8 rounded-2xl shadow-lg border border-slate-100">
+          <h3 className="text-2xl font-bold text-slate-800 mb-6">{steps[step-1].title}</h3>
+          <div className="animate-fade-in">
+            {steps[step-1].content}
+          </div>
+          
+          <div className="flex justify-between mt-8 pt-6 border-t border-slate-100">
+            <button 
+              onClick={() => setStep(Math.max(1, step - 1))}
+              disabled={step === 1}
+              className="px-4 py-2 text-slate-500 disabled:opacity-30 hover:text-indigo-600"
+            >
+              이전 단계
+            </button>
+            <button 
+              onClick={() => setStep(Math.min(steps.length, step + 1))}
+              disabled={step === steps.length}
+              className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-slate-300 transition"
+            >
+              {step === steps.length ? '완료' : '다음 단계'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- Section 4: Planning ---
+function PlanningSection({ plan, setPlan }: { plan: ProjectPlan, setPlan: (p: ProjectPlan) => void }) {
+  const [isSaved, setIsSaved] = useState(false);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setPlan({ ...plan, [name]: value });
+    setIsSaved(false);
+  };
+
+  const handleSave = () => {
+    // In a real app, save to DB. Here we simulate it.
+    setIsSaved(true);
+    setTimeout(() => setIsSaved(false), 3000);
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto bg-white p-8 rounded-2xl shadow-lg border border-slate-200 animate-fade-in print:shadow-none print:border-none">
+      <div className="text-center mb-8 print:hidden">
+        <h2 className="text-3xl font-bold text-slate-800">나만의 통계 프로젝트 계획서</h2>
+        <p className="text-slate-500 mt-2">직접 연구하고 싶은 주제를 정해 계획을 세워보세요.</p>
+      </div>
+
+      <div className="space-y-6">
+        <div>
+          <label className="block text-sm font-bold text-slate-700 mb-2">
+            1. 탐구 주제
+            <span className="text-indigo-500 font-normal ml-2 text-xs">* 무엇이 궁금한가요?</span>
+          </label>
+          <input
+            type="text"
+            name="topic"
+            value={plan.topic}
+            onChange={handleChange}
+            placeholder="예: 우리 학교 학생들이 가장 좋아하는 운동은?"
+            className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-bold text-slate-700 mb-2">
+            2. 주제 선정 이유
+            <span className="text-indigo-500 font-normal ml-2 text-xs">* 왜 이 주제를 골랐나요?</span>
+          </label>
+          <textarea
+            name="reason"
+            value={plan.reason}
+            onChange={handleChange}
+            rows={3}
+            placeholder="예: 체육 대회 종목을 정할 때 친구들의 의견을 반영하고 싶어서..."
+            className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
+          />
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-6">
+          <div>
+            <label className="block text-sm font-bold text-slate-700 mb-2">
+              3. 조사 대상
+            </label>
+            <input
+              type="text"
+              name="population"
+              value={plan.population}
+              onChange={handleChange}
+              placeholder="예: 1학년 3반 학생 25명"
+              className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-slate-700 mb-2">
+              4. 조사 방법
+            </label>
+            <select
+              name="method"
+              value={plan.method}
+              onChange={handleChange}
+              className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white"
+            >
+              <option value="설문조사">설문지 (스티커, 투표)</option>
+              <option value="직접측정">직접 측정 (키, 발사이즈 등)</option>
+              <option value="인터넷검색">인터넷 자료 검색</option>
+              <option value="관찰">관찰 기록</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-bold text-slate-700 mb-2">
+            5. 예상 결과 (가설)
+            <span className="text-indigo-500 font-normal ml-2 text-xs">* 어떤 결과가 나올 것 같나요?</span>
+          </label>
+          <textarea
+            name="prediction"
+            value={plan.prediction}
+            onChange={handleChange}
+            rows={3}
+            placeholder="예: 축구가 가장 인기가 많을 것 같고, 여학생들은 피구를 좋아할 것 같다."
+            className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none transition"
+          />
+        </div>
+      </div>
+
+      <div className="mt-8 flex justify-end gap-4 print:hidden">
+        <button
+          onClick={handlePrint}
+          className="px-6 py-3 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 font-medium transition"
+        >
+          인쇄하기
+        </button>
+        <button
+          onClick={handleSave}
+          className="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-bold shadow-md hover:shadow-lg transition flex items-center gap-2"
+        >
+          <Save className="w-5 h-5" />
+          {isSaved ? '저장되었습니다!' : '계획 저장하기'}
+        </button>
+      </div>
+
+      {/* Print Only Footer */}
+      <div className="hidden print:block mt-12 text-center text-slate-400 text-sm">
+        <p>위 계획서를 바탕으로 통계 프로젝트를 성실히 수행하겠습니다.</p>
+        <div className="mt-8 flex justify-around">
+          <span>날짜: 2024년 ___월 ___일</span>
+          <span>이름: (인)</span>
+        </div>
+      </div>
+    </div>
+  );
+}
